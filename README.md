@@ -119,3 +119,55 @@ target the ray-traced stages have to keep.
 Spread 62-74 is a normal picture by the measure used everywhere in these reports (the blown-out sky cases sit at
 5-10). Note that the shafts themselves are the title's bloom, not ray-traced light: what is missing is the shadow
 that should cut them, which is why the same light climbs to 221 mean and spread 10 when nothing dilutes it.
+
+## If it crashes, read this first
+
+Twenty people set this up in the first evening and one wrote in with a log, so this section exists to save the next one the
+trip. In order of how often each is the answer.
+
+### 1. Crashes within seconds, or dies right after the intro
+
+Look in your log for a failed read of the title's own data:
+
+```
+WARN victory_hle::modules::dstorage: dstorage: request failed: zlib options=0x1
+     offset=... source_size=... destination_size=...
+```
+
+If that line is there, **the problem is your copy of the game, not the layer.** A truncated or zero-filled archive keeps the
+right file size and still fails like this. Check your files against a manifest for the release you own, and re-copy whichever
+file does not match. This is the single most common cause of an instant crash.
+
+### 2. You have 16 GB of RAM (or less)
+
+This build wants roughly **24 GB private** by the time it reaches the world. On 16 GB, Windows starts trimming during the
+intro and the layer's reads fail in odd places, including the one above.
+
+- keep the page file **system-managed** (do not fix it at a small size);
+- close everything that is not the game, the browser included;
+- do not expect the 33-minute sessions in the release notes on 16 GB. Another B580 owner with 16 GB measures 9-10 minutes
+  before memory pressure ends it, which is a different fault, not a worse one.
+
+### 3. Warnings that are not your problem
+
+These appear in every working session on an Arc and mean nothing:
+
+```
+host view heap capped at 1000000; views past it read a null slot count=1245184
+Streamline: DLSS Super Resolution is not supported here: no supported adapter found
+FFX FSR4 ACO: DeserializeComputePipelineStateX FAILED hr=0x80004001 ... falling back to NewBE
+a pipeline creation method that is not implemented
+```
+
+The card has no DLSS, and the title's FSR4 path is not available on Battlemage. The layer says so out loud and continues.
+
+### 4. Where the log is, and what to send
+
+`%LOCALAPPDATA%ictory\logs\` — the newest `victory-nvidia-play-*.log`. Attach it to an issue, and say:
+
+- your card, driver version, Windows build and RAM;
+- whether it dies at the same moment every time or wanders;
+- if the title wrote a `crashcontext.log` next to its dump, include it: it names the faulting module and address, which the
+  layer's log cannot.
+
+Three useful sentences beat a paragraph of description: what you did, what you saw, what the log's last ten lines say.
