@@ -79,3 +79,24 @@ and the newest log from `%LOCALAPPDATA%\victory\logs` — every extra data point
 VIctory is GPL-3.0-or-later. This build is the same program compiled from the source above plus the patch in this
 repository; the full source is public at the upstream link, so the corresponding source for this binary is that
 source with `arc-fixes.patch` applied.
+
+## What it looks like
+
+Six frames, all from this build, measured over the scene area only (title bar and FPS strip cropped). "spread" is
+the tonal spread: the higher it is, the more detail the frame actually carries.
+
+| frame | mean | clipped (>=250) | spread | what it is |
+|---|---|---|---|---|
+| [good-1](screenshots/good-1-chapter1-mean75-spread65.png) | 75 | 0.0% | **65** | Chapter 1, the swamp at the house — washed sky, but trees, reeds and the character read clearly |
+| [good-2](screenshots/good-2-daylight-mean166-spread42.png) | 166 | 0.0% | **42** | daylight scene, bright but with real structure |
+| [good-3](screenshots/good-3-dark-scene-mean52-spread48.png) | 52 | 0.1% | **48** | a darker moment, no clipping and no crushed black |
+| [bad-1](screenshots/bad-1-washed-sky-mean221-spread10.png) | 221 | 0.0% | **10** | the same thing that hits everyone: a sky that fills the frame, flat and detail-free |
+| [bad-2](screenshots/bad-2-flat-mean114-spread5.png) | 114 | 0.0% | **5** | the worst case, no tonal range at all |
+| [bad-3](screenshots/bad-3-too-dark-mean16-crush52.png) | 16 | 0.0% | 18 | too dark instead: 52% of pixels at or below 12 |
+
+The point of showing both ends: the layer can draw this correctly — the first three frames are a normal game picture
+with readable geometry, textures and HUD. What it cannot do is light a scene the sun fills, because the ray-traced
+shadows that would cut that light are missing (`VICTORY_BVH_BUILDER=1` kills the title on this card while loading).
+
+The HUD stays sharp in every frame; the title's own brightness slider is the only lever that moves the blown-out
+cases, at the cost of crushing shadows.
