@@ -1,0 +1,81 @@
+# VIctory on Intel Arc — a configuration that holds
+
+A ready-to-run build of [VIctory](https://github.com/trustno1-coder/VIctory-NVIDIA) for **Intel Arc**, from the
+one configuration we got to run for half an hour without losing the device. No compiling, no patching: download
+`victory.exe` from the release, put it beside your own dump with `PLAY.bat`, start it.
+
+## What it measured here
+
+Arc B580 12 GB, driver **32.0.101.9175**, Windows 11 26200, Ryzen 7 5700X, 32 GB RAM, ReBAR on, `series-s`
+(720p inside), cap 30, ray tracing off.
+
+| | |
+|---|---|
+| longest session | **33 min 31 s** (2011 s) |
+| session before that | **34 min 12 s** (2052 s) |
+| `0x887A0004` / `0x8007000E` / device removals | **0** |
+| fps | median 11.7, up to the 30 cap in light scenes; 8–15 in the world |
+| story | prison prologue, store robbery, the chase, dialogue, boat scene (Chapter 1) |
+| ended by | closing the window, not by a fault |
+
+Two other B580 owners on the newer `VICTORY_MESH_REST=draw` path got 9 and 10 minutes to a fault; the release tag
+`v2026.11.29.01` gives 622 pipeline refusals and 0.2 fps here. That is what this build is for.
+
+## How to run
+
+1. Download `victory.exe` from the release and put it **in your own dump's folder**, beside
+   `game_scarlett_master.exe`.
+2. Put `PLAY.bat` there too and double-click it.
+3. If your dump is elsewhere, open `PLAY.bat` in Notepad and set `GAME=` to the full path — or just run it and it
+   will ask for the path.
+4. F1 in game is the settings menu, F3 the stats panel.
+
+**No game files are included or linked here.** The build runs your own dump; nothing is downloaded.
+
+## What is in the build
+
+Base commit `64d4931b` of [trustno1-coder/VIctory-NVIDIA](https://github.com/trustno1-coder/VIctory-NVIDIA)
+(27 Nov), compiled with the GNU toolchain (`1.98.1-x86_64-pc-windows-gnu`, `--features diagnostics`), plus the
+patches in [`arc-fixes.patch`](arc-fixes.patch):
+
+1. **Mesh unbind after the dispatch** — gilmarcs' level-1 workaround from
+   [#227](https://github.com/trustno1-coder/VIctory-NVIDIA/issues/227): once a mesh dispatch has run, a trivial
+   `vs_5_1` is bound in its place, so no mesh pipeline state is current when the next command list starts. This is
+   the single change that turns "crashes in a minute" into "runs for half an hour" here.
+2. **The pipeline library is never renamed over while mapped** — `host-pipelines.next` is written instead, and the
+   next start promotes it. Renaming over a mapped file leaves a later run reading pages of zeros
+   (`6 of the 7508 pages ... read as zeros`) and then `0x887A0004`.
+3. **The library is serialised through an ordinary buffer** (`VICTORY_LIBRARY_MAP=0` behaviour), which is what
+   later became a switch upstream.
+4. **`--set` survives the warm-up restart** (`VICTORY_MENU_ARGS` used to drop it).
+5. Left and right mouse buttons also press the triggers (aim and fire), since not everyone has a pad.
+
+## Settings, and why
+
+Everything is passed on the command line, because `play` deletes any `VICTORY_*` it was not told about and the F1
+menu drops keys it does not manage:
+
+| switch | why |
+|---|---|
+| `VICTORY_MENU_CONSOLE=series-s` | the only profile that reaches double-digit fps on a 12 GB Arc |
+| `VICTORY_MENU_FPS=30` | steadier than uncapped |
+| `VICTORY_AMBIENT=constant:0.3` | a flat stand-in light. The probe estimate (`0.5`, `0.8`) is not faster here and it **pulses** |
+| `VICTORY_AMBIENT_AIR=0.8` | softens the blocky dithered shadow patches |
+| `VICTORY_BVH_BUILDER=0` | the structure builder crashes the title on this card while loading |
+
+## What is still wrong, honestly
+
+Sunlit outdoor frames and the sky are blown out to white, and no setting in the layer moves it: changing the
+stand-in light four times over shifts the measured frame brightness by 6 of 255. The title's own brightness slider
+is the only lever that works — set it to its minimum and the picture becomes readable, at the cost of crushed
+shadows. Ray-traced light is missing entirely, and with it the shadows that make the lighting look right;
+`VICTORY_BVH_BUILDER=1` makes the title die while loading here.
+
+If you have an Arc and this build crashes for you, please open an issue with your card, driver, Windows version
+and the newest log from `%LOCALAPPDATA%\victory\logs` — every extra data point on this card helps.
+
+## Licence
+
+VIctory is GPL-3.0-or-later. This build is the same program compiled from the source above plus the patch in this
+repository; the full source is public at the upstream link, so the corresponding source for this binary is that
+source with `arc-fixes.patch` applied.
