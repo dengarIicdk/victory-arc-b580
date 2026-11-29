@@ -100,3 +100,22 @@ shadows that would cut that light are missing (`VICTORY_BVH_BUILDER=1` kills the
 
 The HUD stays sharp in every frame; the title's own brightness slider is the only lever that moves the blown-out
 cases, at the cost of crushing shadows.
+
+### Interiors and light shafts
+
+These five show what the layer does when a scene is *not* filled with direct sun: textured walls, readable
+geometry, and in three of them the prison's volumetric light shafts. All five are VIctory-NVIDIA on the same card,
+from runs earlier the same day — they are here as the reference for what the renderer can already do, and as the
+target the ray-traced stages have to keep.
+
+| frame | mean | spread | what it shows |
+|---|---|---|---|
+| [staff corridor](screenshots/prison-and-god-light/staff-corridor-textures-mean147-spread74.png) | 147 | **74** | the store interior: stucco walls, a cardboard box, a dithered cast shadow, the "Staff Only" sign — textures and geometry all present |
+| [god light, gate](screenshots/prison-and-god-light/god-light-gate-mean105-spread68.png) | 105 | **68** | the prison gate with shafts of light through the bars and two silhouettes |
+| [god light, gold](screenshots/prison-and-god-light/god-light-gold-mean117-spread65.png) | 117 | **65** | the same block from another angle, warm light across the room |
+| [god light, common room](screenshots/prison-and-god-light/god-light-common-room-mean122-spread62.png) | 122 | **62** | the common room, light falling through the windows |
+| [prison corridor](screenshots/prison-and-god-light/prison-corridor-mean49-spread33.png) | 49 | 33 | a dim corridor, no clipping and no crushed black |
+
+Spread 62-74 is a normal picture by the measure used everywhere in these reports (the blown-out sky cases sit at
+5-10). Note that the shafts themselves are the title's bloom, not ray-traced light: what is missing is the shadow
+that should cut them, which is why the same light climbs to 221 mean and spread 10 when nothing dilutes it.
