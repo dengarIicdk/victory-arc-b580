@@ -138,6 +138,29 @@ If that line is there, **the problem is your copy of the game, not the layer.** 
 right file size and still fails like this. Check your files against a manifest for the release you own, and re-copy whichever
 file does not match. This is the single most common cause of an instant crash.
 
+### Windows 10: "this PC's Direct3D 12 runs shader model 6.5, and the game needs 6.6"
+
+That message is not about your graphics driver, and no driver update will clear it. The layer needs **Agility SDK 1.606 or
+later** to get shader model 6.6 (and 1.616+ for 6.8), and Windows 10 does not ship one.
+
+You can confirm which runtime the layer actually picked, in the first lines of the log:
+
+```
+host shader model model=6.8 runtime=Some("...\D3D12Core.dll")
+```
+
+If that line says 6.5, the copy it found is too old. Fix, in this order:
+
+1. Get the latest **DirectX 12 Agility SDK** from Microsoft (the standalone SDK release, not the whole Windows SDK).
+2. Take `D3D12Core.dll` out of its `x64` folder.
+3. Put it in a `D3D12\` folder **beside `victory.exe`**, or anywhere up to three folders above it, or point
+   `VICTORY_D3D12_SDK_PATH` at it. The order the layer searches is: `VICTORY_D3D12_SDK_PATH`, `<exe>\D3D12\`, `<exe>\`,
+   three parents, `<current folder>\D3D12\`.
+
+One Windows 10 user found a shortcut by accident: the upscaler tool **OptiScaler** ships a new enough `D3D12Core.dll` in
+`OptiScaler\D3D12_OptiScaler\`, and the layer picked it up from there and reported shader model 6.8. That is a valid way to
+get the file, though the Microsoft SDK is the cleaner source.
+
 ### 2. You have 16 GB of RAM (or less)
 
 This build wants roughly **24 GB private** by the time it reaches the world. On 16 GB, Windows starts trimming during the
