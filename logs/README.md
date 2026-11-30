@@ -16,3 +16,21 @@ compressed. Search for `fps,` for the frame lines, `mesh pipelines per frame` fo
 For comparison, the runs on the `trustno1-coder` base that hold 33 minutes are described with their settings in
 `field-report.md` in the parent folder of this repository's project; the released binary is on the release page, and a
 second B580 owner got a `DXGI_ERROR_DEVICE_HUNG` at 68 s with it.
+
+## vicetay-draw-skip-1142s.log (30 Nov, Vice-Tay `draw`, shader step skipped)
+
+`84462d6` built here (**without** `--features diagnostics`), `VICTORY_MESH_REST=draw`,
+launched with `-SkipShaders`. Streamline/NVIDIA files removed from the machine, so no DLSS
+and no interposer in the path.
+
+| | |
+|---|---|
+| length | 1142 s (19.0 min), closed by hand, **no device removal** |
+| fps | 201 samples: median **4.1**, best 31.6 |
+| heavy frames (<6 fps) | 173 samples, median 3.9 fps / 255 ms (copies 25.0 ms, textures 1.5 ms) |
+| texture queue | 129 samples: mean slots **124 811**, waiting for memory **10 751 (9%)**, largest 295 737 |
+
+Same tree, same card, earlier run (`vicetay-pr450-draw-852s.log`): queue analysis by
+@Kal0s-design found 10 223 mean slots and 6 285 (61%) waiting. The waiting share here is 9%,
+and the slot count is an order of magnitude larger — the two runs count different things,
+which is worth settling before any mips/budget work is judged by that number.
