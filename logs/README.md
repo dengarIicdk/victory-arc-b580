@@ -28,9 +28,12 @@ and no interposer in the path.
 | length | 1142 s (19.0 min), closed by hand, **no device removal** |
 | fps | 201 samples: median **4.1**, best 31.6 |
 | heavy frames (<6 fps) | 173 samples, median 3.9 fps / 255 ms (copies 25.0 ms, textures 1.5 ms) |
-| texture queue | 129 samples: mean slots **124 811**, waiting for memory **10 751 (9%)**, largest 295 737 |
+| texture queue | 201 samples: mean slots **11 371**, waiting for memory **7 356 (65%)**, largest 30 520 |
 
-Same tree, same card, earlier run (`vicetay-pr450-draw-852s.log`): queue analysis by
-@Kal0s-design found 10 223 mean slots and 6 285 (61%) waiting. The waiting share here is 9%,
-and the slot count is an order of magnitude larger — the two runs count different things,
-which is worth settling before any mips/budget work is judged by that number.
+**Correction (30 Nov):** an earlier version of this table said 124 811 slots and 9% waiting. That
+was our tool picking the cumulative counters further along the same log line ("slots found
+uploaded already", "slots taken out as read through a table"), which only ever grow. With the
+match anchored to `the queue: N slots, M of them due (the oldest written K frames ago), W waiting`
+the run reads **11 371 slots / 7 356 waiting (65%)**, which agrees with @Kal0s-design's extraction
+of the 852 s run (10 223 / 6 285, 61%). So both runs say the same thing: most of the queue is
+waiting for the memory of slots whose textures are not there yet — memory pressure, not lookup.
