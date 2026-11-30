@@ -157,9 +157,20 @@ If that line says 6.5, the copy it found is too old. Fix, in this order:
    `VICTORY_D3D12_SDK_PATH` at it. The order the layer searches is: `VICTORY_D3D12_SDK_PATH`, `<exe>\D3D12\`, `<exe>\`,
    three parents, `<current folder>\D3D12\`.
 
-One Windows 10 user found a shortcut by accident: the upscaler tool **OptiScaler** ships a new enough `D3D12Core.dll` in
-`OptiScaler\D3D12_OptiScaler\`, and the layer picked it up from there and reported shader model 6.8. That is a valid way to
-get the file, though the Microsoft SDK is the cleaner source.
+Use **`Microsoft.Direct3D.D3D12` 1.614.1** from NuGet (unpack the `.nupkg`, it is a zip, and take
+`build
+ativeind\D3D12Core.dll`). That is the version this release was built against.
+
+**The file has to be the real runtime, not a proxy.** `victory.exe` reads the version out of whatever sits in
+`D3D12\D3D12Core.dll` and then asks Windows for exactly that version, so a file whose version Windows cannot serve fails
+quietly, and one that is newer than the loader accepts fails loudly with `0x887E0003` ("the D3D12 SDK version configuration
+of the host exe is invalid"). Copying `D3D12Core.dll` from OptiScaler's `D3D12_OptiScaler` folder into `D3D12\` is therefore
+a coin toss: it worked once, from its own folder, and did nothing for two other users from ours.
+
+One Windows 10 user reached shader model 6.8 by leaving OptiScaler's folder where it was and letting the layer find its
+`D3D12Core.dll` in place (`runtime=...OptiScaler\D3D12_OptiScaler\D3D12Core.dll` in his log). If you want that without the
+upscaler hooking anything, rename `OptiScaler.dll`, `nvngx.dll` and `OptiScaler.ini` in the game folder to `*.off`: the
+runtime stays, the hooking stops.
 
 ### 2. You have 16 GB of RAM (or less)
 
