@@ -1,7 +1,7 @@
 # VIctory on Intel Arc — a configuration that holds
 
 A ready-to-run build of [VIctory](https://github.com/trustno1-coder/VIctory-NVIDIA) for **Intel Arc**, from the
-one configuration we got to run for half an hour without losing the device. No compiling, no patching: download
+configuration that ran **67 minutes** without losing the device, reaching Vice City and saving. No compiling, no patching: download
 `victory.exe` from the release, put it beside your own dump with `PLAY.bat`, start it.
 
 ## v2.1 — the session that finally outlived the wall
