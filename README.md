@@ -4,34 +4,33 @@ A ready-to-run build of [VIctory](https://github.com/trustno1-coder/VIctory-NVID
 one configuration we got to run for half an hour without losing the device. No compiling, no patching: download
 `victory.exe` from the release, put it beside your own dump with `PLAY.bat`, start it.
 
-## Two profiles in v2
+## v2.1 — the session that finally outlived the wall
 
-**[Download v2](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2)**
+**[Download v2.1](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.1)**
 
-| profile | file | what it gives | measured on a B580 |
-|---|---|---|---|
-| **Fast** | `victory.exe` | the title's own FSR at 960x540 with dropped mips | **24 fps**, 21-minute sessions |
-| **Sharp** | `victory-xess.exe` + `xess-libs.zip` | Intel **XeSS** answers the title's upscale calls inside the layer | 16-18.5 fps, sharpest picture measured (luma `spread 72.4`) |
+| | v2 | **v2.1** |
+|---|---|---|
+| longest session | 24 minutes | **67 minutes** |
+| ends in `0x887A0005` (device removed) | always | **did not** |
+| frames presented | ~15 000 | **53 974** |
+| XeSS upscales | — | **30 960**, all `code=0` |
+| reached | prologue | **Vice City**, and it saved |
 
-`spread` is the standard deviation of luma in a frame; higher is more detail.
+What did it: **upstream PR #546 by *gilmarcs***, merged 29 November — a mesh
+pipeline left bound while other work is recorded hangs this driver, so a small
+"rest" pipeline is bound in its place first. Our tree predated that merge; v2.1
+carries it, plus a translator fix (an address built from two computed terms is
+no longer refused: 1366 refusals → 0 over a 2680-program corpus), plus the
+tonemap shoulder on by default (`clip 0.0%` in day, dusk and interior frames).
 
-Fast is three steps: `victory.exe` and `PLAY.bat` beside your dump, double-click,
-wait out the shader warm-up. Sharp needs `xess-libs.zip` unpacked beside it and
-`PLAY-XESS.bat`; in game the upscale only fires in the world, never in menus. The
-log line that proves XeSS is really working:
+Two profiles, one binary: `PLAY-XESS.bat` (Intel XeSS + tonemap, 8.7 fps median
+in the dense city, the 67-minute configuration) and `PLAY.bat` (the title's own
+FSR at 960×540, 17.5 fps median outdoors). Three steps: put `victory.exe` and
+the scripts beside your dump, unpack `xess-libs.zip` there for Sharp, start it.
+Set the in-game brightness slider to minimum.
 
-```
-xess-sr: dispatch call=0 code=0 packed=false writable=true render=[1280, 720] upscale=[1920, 1080]
-```
-
-## What is still broken
-
-- **Sunlit scenes and sky blow out to white.** It is inside the title: the layer's
-  whole lighting term moved an outdoor frame by 6/255 when changed by 4x. The
-  in-game brightness slider is the only thing that helps.
-- Long sessions end in `0x887A0005` / `0x887A0006`; 21 and 24 minutes are our best.
-- No hardware ray tracing on this card.
-- `VICTORY_XESS_FG=1` (frame generation) is in the binary but untested here.
+`arc-fixes-v2.1.patch` applies to upstream `64d4931` (33 files, 5213
+insertions) and reproduces the binary's tree file for file.
 
 ## What it measured here
 
