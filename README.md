@@ -4,6 +4,31 @@ A ready-to-run build of [VIctory](https://github.com/trustno1-coder/VIctory-NVID
 configuration that ran **67 minutes** without losing the device, reaching Vice City and saving. No compiling, no patching: download
 `victory.exe` from the release, put it beside your own dump with `PLAY.bat`, start it.
 
+## What it looks like
+
+Measured on the frames themselves: `mean` is average brightness out of 255,
+`clip` the share of blown-out pixels, `spread` how much detail survived.
+
+**Lighting, the one thing still wrong.** The console got its sun occlusion from
+ray queries; on Arc they fault, so a street that should be in evening shade is
+lit like noon. The tonemap stops it from blowing out, but cannot add shading
+that never happened.
+
+| the setting that makes it readable | the same frame's exposure |
+|---|---|
+| ![high contrast shaders](screens/01-lighting-high-contrast.png) | ![gain 0.70](screens/03-tonemap-gain-070.png) |
+| `mean 133.8 / clip 0.0% / spread 60.5` — the title's own *High Contrast Shaders* flatten the world to 4.5% colour, and that is the only way it stays watchable | `mean 131.6 / clip 0.0% / spread 61.0` — `VICTORY_TONEMAP_GAIN=0.70`, colour intact |
+| ![the setting page](screens/02-lighting-setting-page.png) | ![gain 0.55](screens/04-tonemap-gain-055.png) |
+| its page in the game's menu, 16/17 | `mean 108.2 / clip 0.0% / spread 44.3` — `gain 0.55`; shadows sink to 21/255, and the glare ratio is unchanged |
+
+**Vice City, after 67 minutes in one session** (frames 1–7 of the same run that
+never lost the device):
+
+| | | |
+|---|---|---|
+| ![street](screens/05-vice-city-street.png) | ![night](screens/06-vice-city-night.png) | ![interior](screens/07-vice-city-interior.png) |
+| the strip, `spread 34–59` | night, `crush 78.7%` — the dark end is where this build is weakest | interior, `clip 0.0%` |
+
 ## v2.1 — the session that finally outlived the wall
 
 **[Download v2.1](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.1)**
