@@ -122,7 +122,25 @@ only stops Windows from removing a card that is merely slow.
 
 ## What it looks like
 
-Full set in **[screenshots/ ](https://github.com/dengarIicdk/victory-arc-b580/tree/main/screens)** — each frame with its measured numbers.
+Full set in **[screenshots/](https://github.com/dengarIicdk/victory-arc-b580/tree/main/screenshots)** — each frame with its measured numbers.
+
+### v2.3, the D3D12 on Vulkan — 27 minutes, no crash
+
+| | | |
+|---|---|---|
+| ![day ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/v23-02.png) | ![deck ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/v23-03.png) | ![menu ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/v23-07.png) |
+| day, 7.5 fps on the HUD — `clip 0.0%`, no glare | the character, and the black shards at `clip 0.0%` | the F1 menu as it was measured |
+
+Four more frames of that session: [v23-01](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/v23-01.png) (night, the sound pass, outlines only),
+[v23-04](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/v23-04.png),
+[v23-05](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/v23-05.png),
+[v23-06](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/v23-06.png).
+
+What the numbers say: `clip` stays at 0.0–0.3% and the day frames use 74–85% of the brightness range —
+that is what the missing white glare looks like when measured. The black triangular shards on the
+character are the open symptom of this release.
+
+### v2.1, the D3D12-only build, from its 77-minute session
 
 | | | |
 |---|---|---|
