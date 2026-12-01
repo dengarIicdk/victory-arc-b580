@@ -29,6 +29,11 @@ never lost the device):
 | ![street](screens/05-vice-city-street.png) | ![night](screens/06-vice-city-night.png) | ![interior](screens/07-vice-city-interior.png) |
 | the strip, `spread 34–59` | night, `crush 78.7%` — the dark end is where this build is weakest | interior, `clip 0.0%` |
 
+## Three steps to run it
+
+See **[INSTALL.md](INSTALL.md)** for the step-by-step version with the folder layout,
+the SmartScreen note, the log path and the two in-game settings that matter.
+
 ## v2.1 — the session that finally outlived the wall
 
 **[Download v2.1](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.1)**
