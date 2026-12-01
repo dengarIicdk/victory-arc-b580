@@ -6,9 +6,15 @@ it beside your own game, double-click a `.bat`.
 
 You need your own copy of the game. Nothing here contains or downloads it.
 
-**New in v2.1:** sessions no longer die after 20–24 minutes. The longest run on a
-B580 here was **77 minutes, 63 149 frames, zero device removals**, and it ended
-because the player closed the window.
+**What v2.1 fixed:** the wall at 20–24 minutes, where every session used to end in
+`DXGI_ERROR_DEVICE_HUNG`. The longest run on a B580 here is **77 minutes, 63 149
+frames, zero device removals**, ended by the player closing the window. That fix is
+upstream PR #546, ported.
+
+**What it did not fix:** the device can still go away on this card, and the crash does
+not correlate with anything we can predict yet — one session held an hour, another
+died after 7 minutes on the same binary. If that happens to you, read
+[If the device goes away](#if-the-device-goes-away) below.
 
 ## Download
 
@@ -60,8 +66,38 @@ may vanish after unpacking.
 The full step-by-step, with the folder layout and the log path, is in
 **[INSTALL.md](INSTALL.md)**.
 
-The first launch spends minutes on a black window while pipelines are built. That is
-normal and happens once: later launches reuse the cache.
+### Before the first launch: preload
+
+The layer has to compile about 1 500 pipelines before the game runs smoothly, and it
+does that **inside the game** if you let it: that is the "minutes of black window, then
+1.5 fps" everyone sees. It can be done beforehand instead:
+
+```
+PRELOAD.bat          (in the release, beside victory.exe)
+```
+
+Long — tens of minutes — and **safe to stop**: run it again and it continues where it
+stopped. When it prints `Done`, start the game. Expect the first minutes in-game to be
+slow anyway; the frame rate settles after the pipeline queue empties.
+
+If you skip this, the game still works, but the first few minutes of **every** launch
+are spent compiling, and a launch that compiles a lot is also the one most likely to
+end in a device removal.
+
+### If the device goes away
+
+`0x887A0005` / `0x887A0006` in the log means Windows took the card away, not that the
+game crashed. The default watchdog waits 2 seconds for a frame and then removes the
+device; with frames near a second plus a compile burst, that is reachable. To raise it
+(administrator, then reboot):
+
+```
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers" /v TdrDelay /t REG_DWORD /d 60 /f
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers" /v TdrDdiDelay /t REG_DWORD /d 60 /f
+```
+
+Delete both values to go back to the default. This does not make the game faster; it
+only stops Windows from removing a card that is merely slow.
 
 ## Two settings worth changing in the game
 

@@ -93,7 +93,17 @@ VICTORY_TONEMAP_LIFT=1.35
    compute shaders during a decoration bake, and a plain device removal on the larger
    mode. Both land near a `mesh_rest mode=Bind` line — the controls to try are
    `VICTORY_MESH_REST=draw`, then `=off`.
-3. **Cached console pipelines.** 979 remaining refusals of the form "a descriptor
+3. **The pipeline library saves nothing.** Eight runs on 1 December reported
+   `host pipeline library saved bytes=0` while making 1 458–1 714 pipelines each, and
+   `host-pipelines.bin` has not grown. `library.rs` counts a pipeline as added only if
+   `ID3D12PipelineLibrary::StorePipeline` returns success, so the Arc driver is refusing
+   every store; a log line with the HRESULT is now instrumented. Consequence: every
+   launch compiles ~1 500 pipelines in-frame, which is the 1.5 fps opening, and a launch
+   that compiles heavily is the one that tends to end in a device removal.
+   `warm`/`PRELOAD` builds 40 088 pipelines into the driver's own cache, which helps
+   but does not survive as library entries.
+
+4. **Cached console pipelines.** 979 remaining refusals of the form "a descriptor
    changed after loading" (dynamic descriptors computed in the shader). Loading works;
    the dispatches then get dropped. Reported upstream in
    [issue #4497](https://github.com/trustno1-coder/VIctory-NVIDIA/issues/4497) with the

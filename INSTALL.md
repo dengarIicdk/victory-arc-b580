@@ -44,6 +44,14 @@ layer talking. If the dump is somewhere else, the script asks for the path to
 First launch takes minutes of a black window and low fps: pipelines are being
 built and cached. Later launches reuse them and start much faster.
 
+## 3a. Optional but recommended: preload once
+
+Run `PRELOAD.bat` from the release before the first game launch. It translates the
+shaders and makes the pipelines **before** the game needs them — tens of minutes, safe
+to stop and resume. Without it, the first minutes of every launch are spent compiling
+inside the game, at about 1.5 fps, and those launches are the ones most likely to end
+in a device removal.
+
 ## 4. Set two things in the game
 
 - **Brightness slider → minimum.** The title clips its own highlights before the
