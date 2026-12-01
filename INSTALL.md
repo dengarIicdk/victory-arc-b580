@@ -79,7 +79,9 @@ graphics fault and is not.
   refusal went 1 366 → 0 over a 2 680-program corpus, so more of the title's
   shaders translate instead of being dropped.
 - A tonemap shoulder is on by default: `clip 0.0%` in day, dusk and interior
-  frames. `VICTORY_TONEMAP_GAIN` (0.55–1.0) is the honest brightness control.
+  frames. The shoulder is on by default in SHARP; a separate brightness gain
+  arrives in the next build, and the setting that acts today is the game's own
+  brightness slider.
 - The lighting itself is still wrong in one specific way: the console got sun
   occlusion from ray queries and Arc has none, so an evening street is lit like
   noon. See `rt-plan.md` upstream in this repository for what that would take.

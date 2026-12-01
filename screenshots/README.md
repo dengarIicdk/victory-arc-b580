@@ -14,7 +14,7 @@ can be compared rather than admired:
 |---|---|---|
 | `01-lighting-high-contrast.png` | the game's High Contrast Shaders on: readable, and colourless | `mean 133.8 / clip 0.0% / spread 60.5`, colour at 4.5% of range |
 | `02-lighting-setting-page.png` | that setting's page in the menu (16/17) | — |
-| `03-tonemap-gain-070.png` | the same street with `VICTORY_TONEMAP_GAIN=0.70`, colour intact | `mean 131.6 / clip 0.0% / spread 61.0` |
+| `03-tonemap-gain-070.png` | the same street with a brightness gain of 0.70, colour intact (measured on the source build; the gain switch arrives after v2.1) | `mean 131.6 / clip 0.0% / spread 61.0` |
 | `04-tonemap-gain-055.png` | `gain 0.55`: darker, shadows sink to 21/255, glare ratio unchanged | `mean 108.2 / clip 0.0% / spread 44.3` |
 | `05-vice-city-street.png` | Vice City strip, from the 77-minute session | `spread 34–59` |
 | `06-vice-city-night.png` | night — the weakest end of this build | `crush 78.7%` |
