@@ -58,11 +58,11 @@ normal and happens once: later launches reuse the cache.
 
 ## What it looks like
 
-Full set in **[screens/ ](https://github.com/dengarIicdk/victory-arc-b580/tree/main/screens)** — each frame with its measured numbers.
+Full set in **[screenshots/ ](https://github.com/dengarIicdk/victory-arc-b580/tree/main/screens)** — each frame with its measured numbers.
 
 | | | |
 |---|---|---|
-| ![street ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screens/05-vice-city-street.png) | ![night ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screens/06-vice-city-night.png) | ![interior ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screens/07-vice-city-interior.png) |
+| ![street ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/05-vice-city-street.png) | ![night ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/06-vice-city-night.png) | ![interior ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screenshots/07-vice-city-interior.png) |
 | Vice City, from the 77-minute session | night — the darkest end is the weak spot | interior, `clip 0.0%` |
 
 ## If it crashes
