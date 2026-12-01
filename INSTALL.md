@@ -1,95 +1,122 @@
-# Install v2.1
+# Install v2.3
 
 You need your own copy of the game. Nothing here contains or downloads it.
 
-## 1. Get the files
+## Read this before you start
 
-Download from [the v2.1 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.1):
+This release runs the layer's D3D12 on **Vulkan** through **vkd3d-proton 3.1** (built from source for this
+release), with **DXVK 3.2** providing the swap chain. On an Arc B580, in one session:
+
+```
+27 minutes, closed by hand   277 frames of the world   median 6.7 fps   no crash, no device removal
+```
+
+and the white glare that v2.2 had is gone (`clip` 0.0–0.3% in the measured day frames).
+
+**What is still wrong, so nobody wastes an evening:** black triangular shards on characters and dithered
+noise in shadows — texture corruption on this path, not a brightness problem, not fixed. And the first
+launch spends a long time compiling pipelines to SPIR-V before the world appears.
+
+If you would rather stay on the machine's own D3D12 driver, install
+[v2.2](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.2) instead: that release
+does not carry these three DLLs, and its launchers are built for that path.
+
+## 1. Get the files and check them
+
+From [the v2.3 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.3):
 
 | file | size | what for |
 |---|---|---|
-| `victory.exe` | 76 MB | the layer itself; both profiles use it |
-| `xess-libs.zip` | 69 MB | Intel XeSS, only for the Sharp profile |
-| `PLAY-SHARP.bat` | — | profile A: XeSS + tonemap (the configuration that ran 77 minutes) |
-| `PLAY-FAST.bat` | — | profile B: the title's own FSR at 960×540, no XeSS |
-| `SHA256SUMS.txt` | — | to check the download |
+| `victory.exe` | 78 MB | the layer itself |
+| `d3d12.dll` | 0.4 MB | vkd3d-proton's loader — without it nothing changes |
+| `d3d12core.dll` | 9.1 MB | vkd3d-proton's translation |
+| `dxgi.dll` | 5.4 MB | DXVK, the swap chain |
+| `PLAY-VK23.bat` | — | one-click start |
+| `SHA256SUMS.txt` | — | the checksums |
+
+Check the download **before** running anything, because a truncated `d3d12core.dll` gives a device that is
+created and then does nothing — which looks like a bug in the game:
+
+```
+certutil -hashfile d3d12core.dll SHA256
+certutil -hashfile victory.exe SHA256
+```
+
+Compare each with the line for the same file in `SHA256SUMS.txt`.
 
 ## 2. Put them beside the game
 
-Put `victory.exe` and the `.bat` you want **in the folder that holds your
-`game_scarlett_master.exe`**. Not a subfolder, not the drive root.
-
-For the Sharp profile, unpack `xess-libs.zip` there as well, so you end up with:
+All of them go in the folder that holds your `game_scarlett_master.exe` — that is what makes the three DLLs
+be found:
 
 ```
 <your game folder>\
-    game_scarlett_master.exe      (yours)
+    Game\
+        game_scarlett_master.exe      (yours, wherever it actually is)
     victory.exe
-    PLAY-SHARP.bat
-    xess\libxess.dll
-    xess\libxell.dll
-    xess\libxess_fg.dll
+    d3d12.dll
+    d3d12core.dll
+    dxgi.dll
+    PLAY-VK23.bat
 ```
 
-Windows will warn about `victory.exe` (SmartScreen) because the file is new and
-unsigned — "More info" → "Run anyway". Some antivirus products quarantine it; if
-the file disappears after you unpack it, that is why.
+Windows will warn about `victory.exe` (SmartScreen) because the file is new and unsigned: "More info" →
+"Run anyway". Antivirus products sometimes quarantine the DLLs, so after unpacking, check that all three
+are there.
 
-## 3. Start it
+## 3. Point the launcher at your game
 
-Double-click `PLAY-SHARP.bat`. A console window opens and stays open; that is the
-layer talking. If the dump is somewhere else, the script asks for the path to
-`game_scarlett_master.exe` — paste it **without quotes**.
+Open `PLAY-VK23.bat` in a text editor and change one line, keeping the quotes:
 
-First launch takes minutes of a black window and low fps: pipelines are being
-built and cached. Later launches reuse them and start much faster.
+```
+set "GAME=<your game folder>\Game\game_scarlett_master.exe"
+```
 
-## 3a. Optional but recommended: preload once
+## 4. Start it
 
-Run `PRELOAD.bat` from the release before the first game launch. It translates the
-shaders and makes the pipelines **before** the game needs them — tens of minutes, safe
-to stop and resume. Without it, the first minutes of every launch are spent compiling
-inside the game, at about 1.5 fps, and those launches are the ones most likely to end
-in a device removal.
+Double-click `PLAY-VK23.bat`. A console window opens and stays open; that is the layer talking.
 
-## 4. Set two things in the game
+The first launch compiles every pipeline it needs to SPIR-V, and `vkd3d-proton.cache` appears and grows
+beside your game. Expect a long black window. A useful progress cue is the cache file getting bigger; when
+the game's own loading starts, the console prints shader and pipeline lines. If the console prints nothing
+for many minutes and the cache stops growing, close it — nothing is lost, the cache keeps what was done.
 
-- **Brightness slider → minimum.** The title clips its own highlights before the
-  layer sees them, so this is the only control that acts early enough.
-- The title's **High Contrast Shaders** (menu page 16/17) make the picture
-  readable but flat and colourless. Turn it off if you can stand the brightness;
-  turn it on if you cannot.
+The open issues in this repository are about the D3D12 path; this release does not use it.
+
+## 5. In game
+
+- **F1** opens the layer's settings menu. The launcher already sets the switches this release was measured
+  with, so nothing there needs changing.
+- If the picture is too bright for you, the title's own **brightness slider** is the control that acts
+  earliest — it clips the highlights before the layer sees them.
+
+## 6. Going back to the D3D12 path
+
+Delete `d3d12.dll`, `d3d12core.dll` and `dxgi.dll` from the game folder. `victory.exe` then creates its
+device on whatever D3D12 the machine has, which is the path v2.2 ships. For v2.2's launchers and settings,
+use [the v2.2 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.2).
 
 ## If something goes wrong
 
-The log is the only thing that answers questions. It is here:
+The log is the only thing that answers questions:
 
 ```
-%LOCALAPPDATA%\victory\logs\victory-nvidia-play-<date>-<pid>.log
+%LOCALAPPDATA%\victory\logs\
 ```
 
-Paste it (or a link to it) with a sentence about what happened. Two lines in it
-are worth quoting yourself:
+The newest `victory-nvidia-play-*.log` is the run. Three lines in it are worth quoting yourself:
 
 - the `host GPU device removed` / `0x887A…` line, if the card went away;
-- the `# console=` line at the very top, which lists every switch the run used.
+- the `# console=` line at the top, which lists every switch the run used;
+- the frame-rate line, which splits the frame:
+  `copies … ms / … MB, textures …, … on the GPU, … copying back`.
 
-**16 GB of RAM?** Set the pagefile to a fixed 16 GB before a long session:
-System → Advanced → Performance → Advanced → Virtual memory → Change. A run that
-reaches `available_commit_mib` near zero dies with a title crash that looks like a
-graphics fault and is not.
+Our own crash reports, with stacks, are appended here:
 
-## What is different in v2.1
+```
+%LOCALAPPDATA%\victory\data\7952987A\crashes.log
+```
 
-- Sessions no longer die at 20–24 minutes. Longest recorded here: **77 minutes,
-  63 149 frames, zero device removals** (upstream PR #546, ported).
-- A shader address built from two computed terms is no longer refused: that
-  refusal went 1 366 → 0 over a 2 680-program corpus, so more of the title's
-  shaders translate instead of being dropped.
-- A tonemap shoulder is on by default: `clip 0.0%` in day, dusk and interior
-  frames. The shoulder is on by default in SHARP; a separate brightness gain
-  arrives in the next build, and the setting that acts today is the game's own
-  brightness slider.
-- The lighting itself is still wrong in one specific way: the console got sun
-  occlusion from ray queries and Arc has none, so an evening street is lit like
-  noon. See `rt-plan.md` upstream in this repository for what that would take.
+**16 GB of RAM?** A long session can reach the commit limit and die with a title crash that looks like a
+graphics fault. A fixed pagefile (System → Advanced → Performance → Advanced → Virtual memory) is the
+usual remedy.
