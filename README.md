@@ -58,7 +58,7 @@ normal and happens once: later launches reuse the cache.
 
 ## What it looks like
 
-Full set in **[screens/ ](https://raw.githubusercontent.com/dengarIicdk/victory-arc-b580/main/screens/)** — each frame with its measured numbers.
+Full set in **[screens/ ](https://github.com/dengarIicdk/victory-arc-b580/tree/main/screens)** — each frame with its measured numbers.
 
 | | | |
 |---|---|---|
