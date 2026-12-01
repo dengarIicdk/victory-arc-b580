@@ -116,3 +116,69 @@ VICTORY_TONEMAP_LIFT=1.35
 | this repo, issues #1–#4 | player reports: 16 GB machines, Win10/D3D12 shader model, washout, and a corrupt-data case |
 | upstream #4497 | the translator refusals, with counts |
 | `TaynanGT/Vice-Tay` #448, #457 | the cooperating fork: warm process counts, pipeline library, and the RT-on question |
+
+## v2.2: the Intel per-PSO blob cache
+
+### The problem it solves
+
+`ID3D12PipelineLibrary1::LoadPipeline` cannot be trusted for a description carrying static
+samplers, because their places in the driver's table differ between runs. Our
+`library::pipeline` therefore skipped the library entirely for such pipelines:
+
+```rust
+let Some(library) = library().filter(|_| !STATIC_SAMPLERS.get()) else {
+    MADE.fetch_add(1, Ordering::Relaxed);
+    return create();          // never stored, never loaded
+};
+```
+
+Nearly every pipeline in this title has static samplers, so a launch compiled 1 352–1 800 of
+them (`being made` peaked at 1 780) and the frame waited on the compiler at 1.5 fps.
+
+### What replaced it
+
+Ported from `MRSEEO/VIctory-Intel-Arc`:
+
+- `crates/victory-gpu/src/igdext.rs` — the real Intel extension context: `IntelExtContext::new`,
+  `_INTC_D3D12_GetCachedBlob`, event markers, XMX question. Ours previously was a 27-line stub;
+  `Host::intel_ext()` now builds the context from `Host::device`.
+- `crates/victory-gpu/src/pipeline/blob_cache.rs` — 256 shards, `VIPSOB01` header with a BLAKE3
+  key, atomic temp+rename writes, counters (`hits`, `misses`, `saved`, `rejected`, bytes).
+  The key folds the pipeline name (which itself folds host settings and translation
+  discriminators), the shader DXIL, the sampler descriptors, and a driver-versioned folder.
+- `library::pipeline_cached` — the blob is tried first and replayed through `CachedPSO`; a
+  refused blob is dropped (except on device-removed/hung, where the blob is innocent) and the
+  pipeline is compiled and stored.
+- All three creation paths in `pipeline/host.rs` take the blob: compute, graphics description,
+  and the pipeline-state stream (`StreamCached`, `#[repr(C, align(8))]` so the appended
+  `CACHED_PSO` subobject starts on a pointer boundary).
+
+Measured over three sessions: `hits 3 906 / misses 12 / saved 12 / rejected 0`, `made 12–13`
+per launch, `being made` peak 1.
+
+### Other switches added in v2.2
+
+| switch | default | what it does |
+|---|---|---|
+| `VICTORY_INTEL_CACHED_BLOB` | `auto` | `off` disables the blob cache; `only` skips the library |
+| `VICTORY_INTEL_BLOB_STAGE2` | `async` | Stage-2 blob upgrade in the background |
+| `VICTORY_WORLD_SINGLE_SUBMIT` | `auto` (>8 lists) | one list per `ExecuteCommandLists` |
+| `VICTORY_D3D12_DRED` | — | `light` = breadcrumbs and the fault address **in a release build** |
+| `VICTORY_CARD_BUFFERS_MB` | 18% of VRAM | card-resident copies of title buffers (2 042 MB on a B580) |
+| `VICTORY_SWEEP` | `0` in the shipped bats | the collector of idle host copies |
+
+### Why the sweep is off
+
+DRED named a page fault 319 ms after the collector freed a 4 MiB window of title memory. With
+the collector off the session went from 4.8 to 40.5 minutes, and the same class of fault
+arrived anyway at a different address — so the collector is a trigger, not the cause. It must
+come back with a per-copy last-used submission number, freed only once that submission's fence
+has signalled. Until then it stays off and memory grows.
+
+### Tests
+
+`cargo test -p victory-gpu -p victory-shader --features xess`: 442 pass, 2 fail
+(`indirect::tests::host_list_budget_starts_empty_at_each_submission`,
+`indirect::tests::warp_batch_charges_every_execution`). Both predate this work, live in
+`indirect.rs`, and are inherited with upstream PR #546. The upstream tests in `igdext.rs` are
+gated out: they need a WARP harness (`crate::agility::create_device`) this tree does not have.

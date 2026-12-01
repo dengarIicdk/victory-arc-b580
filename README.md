@@ -6,19 +6,25 @@ it beside your own game, double-click a `.bat`.
 
 You need your own copy of the game. Nothing here contains or downloads it.
 
-**What v2.1 fixed:** the wall at 20–24 minutes, where every session used to end in
-`DXGI_ERROR_DEVICE_HUNG`. The longest run on a B580 here is **77 minutes, 63 149
-frames, zero device removals**, ended by the player closing the window. That fix is
-upstream PR #546, ported.
+**What v2.2 changed: the compiler is out of the frame.** Until now every launch of this
+game recompiled 1 300–1 800 pipelines before the world could run, because
+`ID3D12PipelineLibrary1` refuses to keep any pipeline that carries static samplers — nearly all
+of them. This build keeps Intel's own compiled blob per pipeline and replays it, so a launch
+compiles **12–13** of them instead of thousands. Measured on a B580, driver 32.0.101.9175:
+1.5–1.7 fps at the world's first minutes became **5–6 fps**, and the frame no longer waits on a
+compiler.
 
-**What it did not fix:** the device can still go away on this card, and the crash does
-not correlate with anything we can predict yet — one session held an hour, another
-died after 7 minutes on the same binary. If that happens to you, read
-[If the device goes away](#if-the-device-goes-away) below.
+**What it also changed: the collector.** Our own sweep freed host copies of the game's memory
+that the card was still reading; that is what most of the device losses were. It is now off by
+default, and the longest session went from 11 minutes to **40**.
+
+**What is still wrong:** the card can still read an address we have not mapped, and DRED names
+it (`page fault at 0x8000…; no title memory copy below it`) — so the next run that dies tells us
+where. That is the open problem, and this build does not pretend otherwise.
 
 ## Download
 
-From the [v2.1 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.1):
+From the [v2.2 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.2):
 
 | file | size | needed |
 |---|---|---|
@@ -134,21 +140,23 @@ a title crash that looks like a graphics fault and is not.
 
 ## What is still wrong, plainly
 
-- **An evening street is lit like noon.** The console got its sun occlusion from ray
-  queries; this build has none, so surfaces that should be in shade are lit. A
-  tonemap can stop the clipping, but it cannot add shading that never happened.
-  There is an experimental switch (`VICTORY_BVH_BUILDER=1`) that lets the game's own
-  ray passes run: the picture becomes correct — natural colour, `clip 0.0%`, no
-  blindness — at **1.4 fps**, which is a look, not gameplay. See
-  the project notes (`rt-plan.md`) for what a playable version
-  would take.
-- **The dense city is slow.** 8.7 fps on Sharp, 17.5 on Fast, both measured outdoors.
-- **No hardware ray tracing.** The layer builds no acceleration structures, and the
-  shaders carry no `RayQuery` or `TraceRay` instruction (checked across 2 680 dumped
-  console programs), so the ray work above runs as ordinary compute, without the
-  card's ray-tracing units. That is exactly why it costs what it costs.
-- Cached console pipelines (an experimental path) load and then get their dispatches
-  dropped — see the upstream issue for the translator work that stands in the way.
+- **The whiteout is untouched.** Sunlit surfaces still glare: two frames from the longest
+  session measure `mean 81.0 / clip 0.3% / crush 14.2%` and `mean 134.8 / clip 0.3% / crush
+  3.5%`. Nothing in this build addresses it.
+- **Indirect mesh dispatches are dropped.** The title's GPU-driven geometry asks for group
+  counts that live in GPU memory, and we return early for those, so that geometry draws
+  nothing. Expect missing detail in the world. Fixing it means `ExecuteIndirect` with a
+  `DISPATCH_MESH` signature; not in this build.
+- **The collector is off, not fixed.** Memory grows while it is off. A 40-minute session was
+  fine on 32 GB, but a two-hour session will not be. It will come back with a per-copy
+  last-submission criterion, which is real work.
+- **A page fault can still arrive**, at a different address each time. `PLAY-DIAG.bat` records
+  it; send that log and it is worth more than any guess.
+- **`StorePipeline` is still refused** by this driver (`0x80070057`). The blob cache works
+  around it rather than fixing it.
+- **Two tests in the tree fail** (`indirect::tests::host_list_budget_starts_empty_at_each_submission`,
+  `indirect::tests::warp_batch_charges_every_execution`). Both come from upstream PR #546, in a
+  file this build does not touch. 442 other tests pass.
 
 ## Checksums
 
