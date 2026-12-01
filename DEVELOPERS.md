@@ -182,3 +182,53 @@ has signalled. Until then it stays off and memory grows.
 `indirect::tests::warp_batch_charges_every_execution`). Both predate this work, live in
 `indirect.rs`, and are inherited with upstream PR #546. The upstream tests in `igdext.rs` are
 gated out: they need a WARP harness (`crate::agility::create_device`) this tree does not have.
+
+## v2.2+: optional ACES tonemap and deep diagnostics
+
+### `VICTORY_ACES_TONEMAP=1`
+
+The presented frame goes through `compose.rs` (a fullscreen pixel shader that lays the interface
+plane over the scene plane and applies the shoulder of `VICTORY_TONEMAP`). With this switch the
+filmic curve runs in front of the shoulder:
+
+```hlsl
+float3 ACESFilm(float3 x) {
+    float a = 2.51; float b = 0.03;
+    float c = 2.43; float d = 0.59; float e = 0.14;
+    return saturate((x * (a * x + b)) / (x * (c * x + d) + e));
+}
+// mapped = ACESFilm(color * EXPOSURE); result = pow(mapped, 1/2.2)
+```
+
+`VICTORY_ACES_EXPOSURE` scales the input before the curve, default **0.025** as requested.
+Unset (`VICTORY_ACES_TONEMAP` absent or `0`), `film()` is the identity and the shader computes
+exactly what v2.2 computed — the branch is a compile-time constant in the generated HLSL.
+
+**Read this before judging the picture:** the compose pass receives a frame the title has already
+clamped to 8 bits, so linear values are in `[0, 1]`. Multiplying by 0.025 caps white at 0.025 and
+the curve maps that to roughly 0.015 linear — a near-black frame. That is arithmetic, not a bug in
+the switch. On this pipeline the comparable exposure is **1.0**, which is why two launchers ship:
+`PLAY-ACES.bat` (0.025, the requested default) and `PLAY-ACES1.bat` (1.0, the one to compare
+against `PLAY-DIAG`).
+
+Two independent reviews confirmed the same two things: a branch inside an existing pixel shader
+changes no barriers or resource states, and 0.025 on an 8-bit input will crush the frame.
+
+### Deep diagnostics without `--features diagnostics`
+
+- `lastseen.rs` keeps the last draw / draw indexed / dispatch / mesh dispatch (kind and size) and
+  the pipeline bound in the mesh, vertex, pixel and compute stages, as plain atomics. The
+  device-removed text now carries them after the fault address, so a log says what the layer was
+  doing rather than only where the card stopped.
+- `freed.rs` keeps the last 512 GPU ranges the collector released, with the moment and the kind,
+  and explains a fault address that falls inside one (records with no length are refused, records
+  older than two minutes are ignored).
+- `VICTORY_D3D12_DRED=light` turns on breadcrumbs and the fault address in a release build.
+
+### What is deliberately off by default again
+
+`VICTORY_VIEW_HEAP_LADDER=1` re-enables probing heap sizes between 2^21 and 1,000,000; v2.2's
+behaviour (2^21, else the portable million) is the default, because the heap size changes what
+every translated shader clamps to. `VICTORY_VIEW_HEAP=<count>` forces one size.
+`VICTORY_VIEW_HEAP_LADDER` is off, so a descriptor heap of 1,245,184 views still gets capped —
+that is a known open problem, not a regression.
