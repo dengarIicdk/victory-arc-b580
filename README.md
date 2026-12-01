@@ -34,6 +34,14 @@ never lost the device):
 See **[INSTALL.md](INSTALL.md)** for the step-by-step version with the folder layout,
 the SmartScreen note, the log path and the two in-game settings that matter.
 
+**And what the ray passes do when they are allowed to run** (`VICTORY_BVH_BUILDER=1`,
+same build, 1.4 fps — a look, not gameplay):
+
+| | |
+|---|---|
+| ![ray lit house](screens/08-ray-lit-house.png) | ![ray lit night](screens/09-ray-lit-night.png) |
+| `mean 12.6 / clip 0.0% / crush 76.1%` — the first frame in this project with no blindness anywhere in it | `mean 43.4 / clip 0.0% / spread 43.0`, natural colour |
+
 ## v2.1 — the session that finally outlived the wall
 
 **[Download v2.1](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.1)**
