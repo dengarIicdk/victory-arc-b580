@@ -10,12 +10,27 @@ You need your own copy of the game. Nothing here contains or downloads it.
 B580 here was **77 minutes, 63 149 frames, zero device removals**, and it ended
 because the player closed the window.
 
+## Download
+
+From the [v2.1 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.1):
+
+| file | size | needed |
+|---|---|---|
+| `victory.exe` | 77 MB | always |
+| `PLAY-FAST.bat` | 1 KB | always — pick one of the two |
+| `PLAY-SHARP.bat` | 1 KB | always — pick one of the two |
+| `xess-libs.zip` | 70 MB | only for SHARP |
+| `START-HERE.txt` | 2 KB | the same three steps, in a file |
+
+Nothing else in the release is required; the patch and the screenshots are for
+people who want to check the work.
+
 ## Which file to start
 
 Two profiles, one `victory.exe`. Start with **Fast**; switch to **Sharp** if you
 would rather have a sharper picture than a smoother one.
 
-| | **Fast** — `PLAY.bat` | **Sharp** — `PLAY-XESS.bat` |
+| | **Fast** — `PLAY-FAST.bat` | **Sharp** — `PLAY-SHARP.bat` |
 |---|---|---|
 | render size | 960×540, scaled by the game's own FSR | 1280×720, scaled by **Intel XeSS** |
 | sharpness | softer, more stair-steps | clearly sharper, more fine detail |
@@ -36,7 +51,7 @@ If your card is not an Arc, this build still works, but the numbers above are fr
    `game_scarlett_master.exe`** — not a subfolder.
 2. For Sharp, unpack `xess-libs.zip` there too, so you have
    `xess\libxess.dll`, `xess\libxell.dll`, `xess\libxess_fg.dll`.
-3. Double-click `PLAY.bat` or `PLAY-XESS.bat`.
+3. Double-click `PLAY-FAST.bat` or `PLAY-SHARP.bat`.
 
 Windows will warn about `victory.exe` (SmartScreen — the file is new and unsigned):
 **More info → Run anyway**. Some antivirus tools quarantine it; that is why the file

@@ -10,8 +10,8 @@ Download from [the v2.1 release](https://github.com/dengarIicdk/victory-arc-b580
 |---|---|---|
 | `victory.exe` | 76 MB | the layer itself; both profiles use it |
 | `xess-libs.zip` | 69 MB | Intel XeSS, only for the Sharp profile |
-| `PLAY-XESS.bat` | — | profile A: XeSS + tonemap (the configuration that ran 77 minutes) |
-| `PLAY.bat` | — | profile B: the title's own FSR at 960×540, no XeSS |
+| `PLAY-SHARP.bat` | — | profile A: XeSS + tonemap (the configuration that ran 77 minutes) |
+| `PLAY-FAST.bat` | — | profile B: the title's own FSR at 960×540, no XeSS |
 | `SHA256SUMS.txt` | — | to check the download |
 
 ## 2. Put them beside the game
@@ -25,7 +25,7 @@ For the Sharp profile, unpack `xess-libs.zip` there as well, so you end up with:
 <your game folder>\
     game_scarlett_master.exe      (yours)
     victory.exe
-    PLAY-XESS.bat
+    PLAY-SHARP.bat
     xess\libxess.dll
     xess\libxell.dll
     xess\libxess_fg.dll
@@ -37,7 +37,7 @@ the file disappears after you unpack it, that is why.
 
 ## 3. Start it
 
-Double-click `PLAY-XESS.bat`. A console window opens and stays open; that is the
+Double-click `PLAY-SHARP.bat`. A console window opens and stays open; that is the
 layer talking. If the dump is somewhere else, the script asks for the path to
 `game_scarlett_master.exe` — paste it **without quotes**.
 

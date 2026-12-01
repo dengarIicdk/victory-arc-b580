@@ -29,7 +29,7 @@ Two commits above the base carry the two big changes:
 
 ## What the profiles actually run
 
-`PLAY.bat` (Fast) and `PLAY-XESS.bat` (Sharp) differ only in switches:
+`PLAY-FAST.bat` (Fast) and `PLAY-SHARP.bat` (Sharp) differ only in switches:
 
 ```
 --series-s --fps 30
