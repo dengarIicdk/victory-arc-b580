@@ -1,0 +1,108 @@
+# For developers
+
+Everything here was measured on **Ryzen 7 5700X / Intel Arc B580 12 GB / 32 GB /
+Windows 11 26200 / driver 32.0.101.9175**. Numbers without a machine behind them
+are marked as such.
+
+## Where this build comes from
+
+- Upstream: [`trustno1-coder/VIctory-NVIDIA`](https://github.com/trustno1-coder/VIctory-NVIDIA).
+- Base commit: **`64d4931`** ("Water light on, PS4 pads, F1 menu saves at once,
+  long-session memory, memory switches").
+- Everything above the base is in **`arc-fixes-v2.1.patch`** (244 KB, 33 files,
+  5 213 insertions). Verified: it applies clean on a fresh worktree of `64d4931`
+  and reproduces this binary's tree file for file (MD5 of all 33 files).
+
+```
+git clone https://github.com/trustno1-coder/VIctory-NVIDIA && cd VIctory-NVIDIA
+git checkout 64d4931
+git apply arc-fixes-v2.1.patch
+cargo build --release --locked -p victory --features xess
+```
+
+Two commits above the base carry the two big changes:
+
+| commit | what |
+|---|---|
+| `767052d` | port of upstream **PR #546** (gilmarcs): a rest pipeline in place of a mesh pipeline before other work — this is what ends the 20–24 minute `DXGI_ERROR_DEVICE_HUNG` wall on this driver |
+| `77d4f8d` | a shader address built from two computed terms (`dynamic2`), plus the offline translate harness fixes |
+
+## What the profiles actually run
+
+`PLAY.bat` (Fast) and `PLAY-XESS.bat` (Sharp) differ only in switches:
+
+```
+--series-s --fps 30
+VICTORY_LIBRARY_MAP=0           the Arc driver refuses the mapped library
+VICTORY_AMBIENT=constant:0.3    the layer's stand-in ambient light
+VICTORY_AMBIENT_AIR=0.8
+VICTORY_BVH_BUILDER=0           ray passes off (see below)
+VICTORY_TEXTURE_DROP_MIPS=1
+VICTORY_TEXTURE_MAX_DIM=1024    Sharp only; Fast keeps the title's own scaling
+VICTORY_MOUSE_CAPTURE=1
+VICTORY_MOUSE_WARP=1
+
+# Sharp only:
+VICTORY_THIN=0                  mandatory with XeSS: a thin list hides the
+                                command list from the upscaler
+VICTORY_XESS=1
+VICTORY_XESS_DIR=%~dp0xess
+VICTORY_XESS_QUALITY=performance
+VICTORY_TONEMAP=1
+VICTORY_TONEMAP_KNEE=0.90
+VICTORY_TONEMAP_LIFT=1.35
+```
+
+## Switches that do something interesting
+
+| switch | meaning |
+|---|---|
+| `VICTORY_MENU_DLSS` | `quality` / `balanced` / `performance` / `ultraperformance` — the render scale, the biggest single fps lever |
+| `VICTORY_TONEMAP`, `_KNEE`, `_LIFT`, `_GAIN` | the high-light shoulder; knee is where compression starts (0 = off), lift brightens mids, **gain multiplies the frame before the shoulder** and is the only honest brightness control |
+| `VICTORY_XESS`, `_DIR`, `_QUALITY`, `VICTORY_XESS_AUTOEXPOSURE` | Intel XeSS in the layer, replacing the title's FidelityFX upscale calls |
+| `VICTORY_THIN` | thin command lists; must be `0` with XeSS |
+| `VICTORY_MESH_REST` = `bind` / `draw` / `off` | PR #546 behaviour; `bind` is the default on Intel |
+| `VICTORY_BVH_BUILDER=1` | stop dropping `CS_RaytracingResolve`; the game's ray-hit shading runs. Correct picture, 1.4 fps |
+| `VICTORY_DESERIALIZE_COMPUTE=1` | load cached console pipelines (experimental: they load, then their dispatches are dropped) |
+| `VICTORY_WATER_LIGHT`, `VICTORY_LEAVE_OUT`, `VICTORY_ACTIVATE_RAYS` | leave specific shaders out, by name or by family |
+
+## Measured results
+
+| | |
+|---|---|
+| longest session | **77 min, 63 149 frames, 0 device removals**, ended by the player |
+| Fast profile | **17.5 fps** median outdoors (221 s run), best frame 24 |
+| Sharp profile | **8.7 fps** median in the dense city, 15.7–18.5 by scene outdoors |
+| XeSS | 35 760 upscales in one session, all `code=0` |
+| tonemap | `clip 0.0%` on day, dusk and interior frames |
+| translator corpus | 2 680 console programs: `an address with two computed terms` 1 366 → **0**, tracked 1 088 → 1 308, DXIL 521 → 523 |
+| ray passes on | picture correct (`mean 12.6 / clip 0.0%`), **1.4–1.5 fps**, then a device removal after 4 000–5 000 frames |
+
+## Open problems, with the evidence
+
+1. **Lighting.** The console's sun occlusion came from ray queries. With
+   `VICTORY_BVH_BUILDER=1` the title's own resolve passes run and the picture is
+   right, but at 1.4 fps: roughly 963 extra compute passes a frame. There are **no
+   hardware ray-tracing instructions in the shaders at all** — of 2 680 dumped
+   programs, `RayQuery` 0, `TraceRay` 0, `lib_6_x` 0 — so a ray-tracing library has
+   nothing to accelerate; the game traverses its own structure in compute. Also, in
+   those runs `XboxBvhBuilder.dll` was never even loaded, which means no BVH exists
+   for the resolve passes to read.
+2. **The fault at 4 000–5 000 frames in ray mode.** Two shapes: a command list
+   failing `Close()` with `E_INVALIDARG` right after the first bind of newly compiled
+   compute shaders during a decoration bake, and a plain device removal on the larger
+   mode. Both land near a `mesh_rest mode=Bind` line — the controls to try are
+   `VICTORY_MESH_REST=draw`, then `=off`.
+3. **Cached console pipelines.** 979 remaining refusals of the form "a descriptor
+   changed after loading" (dynamic descriptors computed in the shader). Loading works;
+   the dispatches then get dropped. Reported upstream in
+   [issue #4497](https://github.com/trustno1-coder/VIctory-NVIDIA/issues/4497) with the
+   full twenty-reason refusal table.
+
+## Where the discussion is
+
+| place | what |
+|---|---|
+| this repo, issues #1–#4 | player reports: 16 GB machines, Win10/D3D12 shader model, washout, and a corrupt-data case |
+| upstream #4497 | the translator refusals, with counts |
+| `TaynanGT/Vice-Tay` #448, #457 | the cooperating fork: warm process counts, pipeline library, and the RT-on question |
