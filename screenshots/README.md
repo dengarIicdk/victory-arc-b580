@@ -8,6 +8,39 @@ can be compared rather than admired:
 - **crush** — share of pixels with no detail left in the dark;
 - **spread** — how much of the brightness range the frame actually uses.
 
+## v2.3 — the D3D12 on Vulkan, 2026-12-01
+
+One session: 27 minutes, closed by hand, no crash. Arc B580, driver 32.0.101.9175, Series S
+(1920x1080), vkd3d-proton 3.1 built from source with dxil-spirv `93ab44c5`, DXVK 3.2.
+
+| file | what it shows | mean | clip | crush | spread | fps on the HUD |
+|---|---|---:|---:|---:|---:|---|
+| `v23-01.png` | night, the sound-detection pass — only outlines and light beams | 5.6 | 0.0% | 95.0% | 20.7 | 1.6 |
+| `v23-02.png` | day, the beach shack — the frame with no glare at all | 89.1 | 0.0% | 7.1% | 80.1 | 7.5 |
+| `v23-03.png` | day, character on the deck, boat behind | 67.9 | 0.0% | 19.3% | 74.0 | 5.8 |
+| `v23-04.png` | world frame from the same session | 80.6 | 0.3% | 31.5% | 74.8 | — |
+| `v23-05.png` | world frame from the same session | 81.5 | 0.3% | 37.8% | 84.7 | — |
+| `v23-06.png` | world frame from the same session | 98.5 | 0.3% | 24.5% | 84.9 | — |
+| `v23-07.png` | the F1 settings menu as it was measured | — | — | — | — | — |
+
+What the numbers say, in one line: **clip stays at 0.0–0.3% and the day frames use 74–85% of the
+brightness range**, which is what "the white glare is gone" looks like when measured. The v2.2 frames
+of the same places clipped more and crushed more; the glare was the shoulder of the tonemap landing
+twice.
+
+What they also say, and it is not fixed: `v23-02.png` and `v23-03.png` carry **black triangular
+shards on the character's clothes and cap**, and the shadows in `v23-03.png` are dithered into noise.
+That is texture corruption on this path, not a brightness problem, and it is the open symptom of v2.3.
+
+`v23-01.png` is dark on purpose — that pass renders outlines only. Its `crush 95.0%` is the scene, not
+the exposure.
+
+## v2.1 — the build before the Vulkan path
+
+Frames from the 77-minute D3D12 session, with the same measurements, in
+`01-lighting-high-contrast.png`, `02-lighting-setting-page.png`, `03-tonemap-gain-070.png` and the rest.
+Kept for comparison: those are what the picture looked like while the glare was still there.
+
 ## v2.1 — the build you download
 
 | file | what it shows | measured |
