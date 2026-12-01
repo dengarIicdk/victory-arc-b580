@@ -107,7 +107,10 @@ a title crash that looks like a graphics fault and is not.
   the project notes (`rt-plan.md`) for what a playable version
   would take.
 - **The dense city is slow.** 8.7 fps on Sharp, 17.5 on Fast, both measured outdoors.
-- **No hardware ray tracing.** Ray queries are not used at all on this card.
+- **No hardware ray tracing.** The layer builds no acceleration structures, and the
+  shaders carry no `RayQuery` or `TraceRay` instruction (checked across 2 680 dumped
+  console programs), so the ray work above runs as ordinary compute, without the
+  card's ray-tracing units. That is exactly why it costs what it costs.
 - Cached console pipelines (an experimental path) load and then get their dispatches
   dropped — see the upstream issue for the translator work that stands in the way.
 
