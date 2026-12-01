@@ -7,20 +7,27 @@ it beside your own game, double-click a `.bat`.
 You need your own copy of the game. Nothing here contains or downloads it.
 
 **What v2.2 changed: the compiler is out of the frame.** Until now every launch of this
-game recompiled 1 300–1 800 pipelines before the world could run, because
-`ID3D12PipelineLibrary1` refuses to keep any pipeline that carries static samplers — nearly all
-of them. This build keeps Intel's own compiled blob per pipeline and replays it, so a launch
-compiles **12–13** of them instead of thousands. Measured on a B580, driver 32.0.101.9175:
-1.5–1.7 fps at the world's first minutes became **5–6 fps**, and the frame no longer waits on a
-compiler.
+game recompiled 1 300–1 800 pipelines while the world was already running, and the frame waited
+on the compiler for it. (The layer skipped `ID3D12PipelineLibrary1` for any pipeline carrying
+static samplers — nearly all of them — because a library load cannot be trusted with them; the
+`0x80070057` it also answers `StorePipeline` with is a separate observation.) This build keeps
+Intel's own compiled blob per pipeline and replays it, so a launch now makes **12–13** fresh
+pipelines instead of thousands, and the layer reports **one** pipeline still being made while a
+frame waits. Measured on one B580, driver 32.0.101.9175, the `PLAY-FAST` profile: the median over
+world frames only (frames with 800+ draws, menus and loading excluded) went from **1.5–1.7 to
+5.1–6.3 fps**.
 
-**What it also changed: the collector.** Our own sweep freed host copies of the game's memory
-that the card was still reading; that is what most of the device losses were. It is now off by
-default, and the longest session went from 11 minutes to **40**.
+**What it also changed: the collector.** Device-removed data named a page fault 319 ms after our
+own sweep freed a 4 MiB window of the game's memory, which is why the sweep looked like the
+cause. It is off by default now, and the measured session went from **4.8 to 40.5 minutes** — but
+that session still ended in a page fault of the same class, and the fault codes differed
+(`0x887A0005` with the collector on, `0x887A0006` with it off). So the collector multiplies the
+session, and is not the cure.
 
-**What is still wrong:** the card can still read an address we have not mapped, and DRED names
-it (`page fault at 0x8000…; no title memory copy below it`) — so the next run that dies tells us
-where. That is the open problem, and this build does not pretend otherwise.
+**What is still wrong:** the card can still read an address we have not mapped. DRED names the
+address on the runs we have seen (`page fault at 0x8000…; no title memory copy below it`) — that
+is where the next investigation starts, and it is not a fix. This build does not pretend
+otherwise.
 
 ## Download
 
@@ -140,16 +147,16 @@ a title crash that looks like a graphics fault and is not.
 
 ## What is still wrong, plainly
 
-- **The whiteout is untouched.** Sunlit surfaces still glare: two frames from the longest
-  session measure `mean 81.0 / clip 0.3% / crush 14.2%` and `mean 134.8 / clip 0.3% / crush
+- **The whiteout is still there.** Sunlit surfaces glare exactly as in v2.1 to the eye; two
+  frames from the long session measure `mean 81.0 / clip 0.3% / crush 14.2%` and `mean 134.8 / clip 0.3% / crush
   3.5%`. Nothing in this build addresses it.
 - **Indirect mesh dispatches are dropped.** The title's GPU-driven geometry asks for group
   counts that live in GPU memory, and we return early for those, so that geometry draws
   nothing. Expect missing detail in the world. Fixing it means `ExecuteIndirect` with a
   `DISPATCH_MESH` signature; not in this build.
-- **The collector is off, not fixed.** Memory grows while it is off. A 40-minute session was
-  fine on 32 GB, but a two-hour session will not be. It will come back with a per-copy
-  last-submission criterion, which is real work.
+- **The collector is off, not fixed.** Memory grows while it is off; how fast has not been
+  measured, so how long a session survives on 32 GB is unknown past the 40 minutes we ran. It
+  will come back with a per-copy last-submission criterion, which is real work.
 - **A page fault can still arrive**, at a different address each time. `PLAY-DIAG.bat` records
   it; send that log and it is worth more than any guess.
 - **`StorePipeline` is still refused** by this driver (`0x80070057`). The blob cache works
