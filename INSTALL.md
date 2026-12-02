@@ -96,6 +96,22 @@ Delete `d3d12.dll`, `d3d12core.dll` and `dxgi.dll` from the game folder. `victor
 device on whatever D3D12 the machine has, which is the path v2.2 ships. For v2.2's launchers and settings,
 use [the v2.2 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.2).
 
+## If it crashes about half a minute after you close the game
+
+This is reported by players and it is not a crash during play: the picture is gone, the session is over, and
+the error arrives roughly thirty seconds later.
+
+What we can say honestly: the launcher can restart itself through `powershell.exe` with rebuilt settings, and
+a restart is the most likely thing behind an error that arrives after the game has closed. We cannot confirm
+it — the delay in the code is three seconds, not thirty — so treat this as a workaround, not as a diagnosis.
+
+**What to do:** close the game with **Alt+F4**, wait for the window to go, and start `PLAY-VK23.bat` by hand
+instead of letting anything restart it. That is the recommended way to run this release, and it is what the
+author does.
+
+**No fix is planned for this.** It costs a restart, not a session, and there are real defects ahead of it in
+the queue.
+
 ## If something goes wrong
 
 The log is the only thing that answers questions:
