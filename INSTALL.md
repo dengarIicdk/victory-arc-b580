@@ -76,13 +76,12 @@ set "GAME=<your game folder>\Game\game_scarlett_master.exe"
 
 Double-click `PLAY-VK23.bat`. A console window opens and stays open; that is the layer talking.
 
-The window and the first frames arrive in a couple of seconds — in our own logs the swap chain is up 3.4
-seconds after the process starts. What takes longer is the **world**: on a cold cache every pipeline the
-title needs is compiled to SPIR-V the first time it is asked for, so the picture can stay black or empty
-while that happens, and `vkd3d-proton.cache` grows beside `victory.exe` as it goes. A useful progress cue is
-that cache file getting bigger; the console also prints shader and pipeline lines as they are made. If the
-console prints nothing for many minutes and the cache stops growing, close it — nothing is lost, the cache
-keeps what was done.
+The window comes up in a couple of seconds — our own logs have the swap chain up 3.4 seconds after start, and
+a reporter measured his first frame at 2.0. What takes longer is the **world**: a pipeline that is asked for
+the first time is compiled to SPIR-V before it can be used, and while that happens the picture can stay black
+or empty. Things that move during that time: `vkd3d-proton.cache` beside `victory.exe` gets bigger, and the
+console prints shader and pipeline lines. If both stop for a long while, nothing is lost by closing it — the
+cache keeps what was already done.
 
 The open issues in this repository are about the D3D12 path; this release does not use it.
 
@@ -104,13 +103,14 @@ use [the v2.2 release](https://github.com/dengarIicdk/victory-arc-b580/releases/
 This is reported by players and it is not a crash during play: the picture is gone, the session is over, and
 the error arrives roughly thirty seconds later.
 
-What we can say honestly: the launcher can restart itself through `powershell.exe` with rebuilt settings, and
-a restart is the most likely thing behind an error that arrives after the game has closed. We cannot confirm
-it — the delay in the code is three seconds, not thirty — so treat this as a workaround, not as a diagnosis.
+What we can say honestly: the launcher **can** restart itself through `powershell.exe` with switches taken
+from its own saved settings, so a restart is one possible source of an error that arrives after the game has
+closed. We cannot confirm that it is the source: the delay in the code is three seconds, not thirty. Treat
+this as a workaround, not as a diagnosis.
 
-**What to do:** close the game with **Alt+F4**, wait for the window to go, and start `PLAY-VK23.bat` by hand
-instead of letting anything restart it. That is the recommended way to run this release, and it is what the
-author does.
+**What to do:** if the game lets you save first, save. Then close it with **Alt+F4**, wait until nothing of it
+is left running, and start `PLAY-VK23.bat` by hand rather than letting anything restart it. That is how the
+author runs this release.
 
 **No fix is planned for this.** It costs a restart, not a session, and there are real defects ahead of it in
 the queue.
