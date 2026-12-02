@@ -76,10 +76,13 @@ set "GAME=<your game folder>\Game\game_scarlett_master.exe"
 
 Double-click `PLAY-VK23.bat`. A console window opens and stays open; that is the layer talking.
 
-The first launch compiles every pipeline it needs to SPIR-V, and `vkd3d-proton.cache` appears and grows
-beside your game. Expect a long black window. A useful progress cue is the cache file getting bigger; when
-the game's own loading starts, the console prints shader and pipeline lines. If the console prints nothing
-for many minutes and the cache stops growing, close it — nothing is lost, the cache keeps what was done.
+The window and the first frames arrive in a couple of seconds — in our own logs the swap chain is up 3.4
+seconds after the process starts. What takes longer is the **world**: on a cold cache every pipeline the
+title needs is compiled to SPIR-V the first time it is asked for, so the picture can stay black or empty
+while that happens, and `vkd3d-proton.cache` grows beside `victory.exe` as it goes. A useful progress cue is
+that cache file getting bigger; the console also prints shader and pipeline lines as they are made. If the
+console prints nothing for many minutes and the cache stops growing, close it — nothing is lost, the cache
+keeps what was done.
 
 The open issues in this repository are about the D3D12 path; this release does not use it.
 
