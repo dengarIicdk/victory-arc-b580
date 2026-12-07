@@ -1,141 +1,153 @@
-# Install v2.3
+# Install v2.4
 
 You need your own copy of the game. Nothing here contains or downloads it.
 
 ## Read this before you start
 
-This release runs the layer's D3D12 on **Vulkan** through **vkd3d-proton 3.1** (built from source for this
-release), with **DXVK 3.2** providing the swap chain. On an Arc B580, in one session:
+**v2.4 does not ship `victory.exe`.** It runs the **Intel Arc port of `larp`**
+(`cnf-larp-arc-b580`, build `v2026.12.07-b580`: larp `amd-test` @ `470523c` plus the `C1`–`C7`
+commits) and puts **OptiScaler v10.0.0-dev** in front of it, so **Intel XeSS 2.0.2** answers the
+title's upscaler and **FSR frame generation 2x** runs on top. On an Arc B580, in one session:
 
 ```
-27 minutes, closed by hand   277 frames of the world   median 6.7 fps   no crash, no device removal
+3 min 23 s, closed by hand    no device removal
+13.1-18.0 fps rendered        27-36 fps presented (FG 2x)   7 000-11 236 draws/frame
+867 XeSS upscales at 960x544 -> 1920x1080 in OptiScaler's own log
 ```
 
-and the white glare that v2.2 had is gone (`clip` 0.0–0.3% in the measured day frames).
+The base changed for two reasons. That port already carries the translator fixes we were writing
+ourselves (`RayQuery::Committed*` branch guard, typed table atomics, empty-TLAS UAV barrier,
+`mesh_rest`, `LIST_CUT`/`ALLOCATOR_PER_LIST`/`COMMAND_MEMORY`, the 120-frame PSO wait window), and
+it has a **mod loader**: `larp.exe` implements DXGI itself, so a `dxgi.dll` proxy beside the game is
+never loaded — a DLL in `bin\mods\` is, and it is loaded before the D3D12 device exists.
 
-**What is still wrong, so nobody wastes an evening:** black triangular shards on characters and dithered
-noise in shadows — texture corruption on this path, not a brightness problem, not fixed. And the first
-launch spends a long time compiling pipelines to SPIR-V before the world appears.
+**What is still wrong, so nobody wastes an evening:** indoors the picture still dithers (carpet,
+clothes) and emissive ceiling panels clip to flat white; outdoors the frames are clean. One streaming
+hitch can reach 1.4 s and frame generation makes it twice as long on screen. Ray tracing is available
+in this base and is **not** turned on here — RT plus this frame rate is not playable on 12 GB.
 
-If you would rather stay on the machine's own D3D12 driver, install
-[v2.2](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.2) instead: that release
-does not carry these three DLLs, and its launchers are built for that path.
+If you would rather stay on the v2.3 Vulkan path (`victory.exe` + `d3d12.dll`/`d3d12core.dll`/
+`dxgi.dll`), install [v2.3](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.3)
+instead; that path is a different program and none of the files here are used by it.
 
-## 1. Get the files and check them
+## 1. Get the three pieces
 
-From [the v2.3 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.3):
-
-| file | size | what for |
+| what | where | what it gives you |
 |---|---|---|
-| `victory.exe` | 78 MB | the layer itself |
-| `d3d12.dll` | 0.4 MB | vkd3d-proton's loader — without it nothing changes |
-| `d3d12core.dll` | 9.1 MB | vkd3d-proton's translation |
-| `dxgi.dll` | 5.4 MB | DXVK, the swap chain |
-| `PLAY-VK23.bat` | — | one-click start |
-| `SHA256SUMS.txt` | — | the checksums |
+| **the base** | `cnf-larp-arc-b580-v20261207-win64-FULL.zip` from [the port's release](https://git.gtahub.st/maximaster3557/cnf-larp-arc-b580/releases) | `bin\larp.exe`, `bin\D3D12\`, `bin\fsr\`, `bin\shader-replace\`, `launch\` |
+| **the upscaler proxy** | OptiScaler `v10.0.0-pre1` nightly **20261207** (or 20261129) from [OptiScaler-nightly](https://github.com/optiscaler/OptiScaler-nightly/releases) | `OptiScaler.dll`, its `OptiScaler\` folder with `libxess.dll` 2.0.2, `libxess_dx11.dll`, `libxess_fg.dll`, `libxell.dll` |
+| **the config pack** | `arc-b580-v2.4-config.zip` from [this release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.4) | the launcher, `OptiScaler.ini` with the switches this build was measured with, `START-HERE.txt`, `SHA256SUMS.txt` |
 
-Check the download **before** running anything, because a truncated `d3d12core.dll` gives a device that is
-created and then does nothing — which looks like a bug in the game:
+Binaries are deliberately not hosted here: `larp.exe` is GPL-3.0-or-later with its source in the
+port's repository, OptiScaler under its own licence, the XeSS libraries under Intel's.
 
-```
-certutil -hashfile d3d12core.dll SHA256
-certutil -hashfile victory.exe SHA256
-```
+## 2. Put it together
 
-Compare each with the line for the same file in `SHA256SUMS.txt`.
-
-## 2. Put them beside the game
-
-All of them go in the folder that holds your `game_scarlett_master.exe` — that is what makes the three DLLs
-be found:
+Extract the port's package anywhere, then:
 
 ```
-<your game folder>\
-    Game\
-        game_scarlett_master.exe      (yours, wherever it actually is)
-    victory.exe
-    d3d12.dll
-    d3d12core.dll
-    dxgi.dll
-    PLAY-VK23.bat
+<larp>\
+    bin\
+        larp.exe
+        D3D12\  fsr\  shader-replace\
+        mods\
+            OptiScaler.dll                  <- from the OptiScaler nightly
+            OptiScaler.ini                  <- FROM THE CONFIG PACK, replaces OptiScaler's own
+            OptiScaler\                     <- from the OptiScaler nightly (libxess.dll etc.)
+    launch\
+        run-b580-opti-xess-1080p.bat        <- from the config pack
+    cache\  data\  logs\
 ```
 
-Windows will warn about `victory.exe` (SmartScreen) because the file is new and unsigned: "More info" →
-"Run anyway". Antivirus products sometimes quarantine the DLLs, so after unpacking, check that all three
-are there.
+`bin\mods\` may not exist yet — create it. The `OptiScaler.ini` from the pack is what makes this a
+v2.4 run; the stock one leaves `Dx12Upscaler=auto`:
+
+```
+Dx12Upscaler=xess
+Dxgi=false
+StreamlineSpoofing=auto
+LogToFile=true
+```
 
 ## 3. Point the launcher at your game
 
-Open `PLAY-VK23.bat` in a text editor and change one line, keeping the quotes:
+Open `launch\run-b580-opti-xess-1080p.bat` in a text editor and change one line, keeping the quotes:
 
 ```
-set "GAME=<your game folder>\Game\game_scarlett_master.exe"
+set "GAME_EXE=<your game folder>\game_scarlett_master.exe"
 ```
 
-## 4. Start it
+The launcher sets what the measured run used, and three of them matter:
 
-Double-click `PLAY-VK23.bat`. A console window opens and stays open; that is the layer talking.
+- `LARP_NO_MODS=0` — **the stock launcher sets 1 and that alone stops OptiScaler from loading**;
+- `LARP_UPSCALER=fsr`, `LARP_UPSCALER_SCALE=0.5` — the layer answers the title's upscaler with FSR at
+  half the linear size (960×544), and OptiScaler is the provider behind it;
+- `LARP_RESOLUTION=1080p`, `LARP_PIPELINE_WAIT_MS=8`, `LARP_D3D12_DRED=1`, `LARP_PERF_OVERLAY=1`.
 
-The window comes up in a couple of seconds — our own logs have the swap chain up 3.4 seconds after start, and
-a reporter measured his first frame at 2.0. What takes longer is the **world**: a pipeline that is asked for
-the first time is compiled to SPIR-V before it can be used, and while that happens the picture can stay black
-or empty. Things that move during that time: `vkd3d-proton.cache` beside `victory.exe` gets bigger, and the
-console prints shader and pipeline lines. If both stop for a long while, nothing is lost by closing it — the
-cache keeps what was already done.
+## 4. Check the two logs before you play long
 
-The open issues in this repository are about the D3D12 path; this release does not use it.
+The layer's log (`logs\play-opti-latest.log`) must say, near the top:
+
+```
+Mod OptiScaler loaded (…\bin\mods\OptiScaler.dll).
+```
+
+and OptiScaler's own log (`bin\mods\OptiScaler.log`) must say:
+
+```
+OptiScaler v10.0.0-dev (…) loaded
+Upscalers.Dx12Upscaler: xess
+XeSSProxy::InitXeSS LoadResult: true
+XeSS Version: v2.0.2
+```
+
+The line that proves the upscale is real only appears **in the world, never in a menu**:
+
+```
+XeSSFeatureDx12::EvaluateInternal Executing!!     Input Resolution: 960x544
+```
+
+In our run that count was **867**. If the panel in game says XeSS but this line never appears, XeSS is
+not in the path — that is exactly the trap described in
+[issue #2](https://github.com/dengarIicdk/victory-arc-b580/issues/2).
 
 ## 5. In game
 
-- **F1** opens the layer's settings menu. The launcher already sets the switches this release was measured
-  with, so nothing there needs changing.
-- If the picture is too bright for you, the title's own **brightness slider** is the control that acts
-  earliest — it clips the highlights before the layer sees them.
+- **INSERT** — OptiScaler's menu: upscaler, frame generation, spoofing.
+- **F10** — larp's own menu (upscaler, frame generation 2x, sharpening, exposure).
+- Frame generation is **2x and nothing more** on this card: XeSS-FG and FSR 3.1 FG are both 2x, and
+  the 3x–6x path is DLSS-G, which is NVIDIA-only.
 
-## 6. Going back to the D3D12 path
+## 6. Switching the upscaler without reinstalling
 
-Delete `d3d12.dll`, `d3d12core.dll` and `dxgi.dll` from the game folder. `victory.exe` then creates its
-device on whatever D3D12 the machine has, which is the path v2.2 ships. For v2.2's launchers and settings,
-use [the v2.2 release](https://github.com/dengarIicdk/victory-arc-b580/releases/tag/arc-b580-v2.2).
-
-## If it crashes about half a minute after you close the game
-
-This is reported by players and it is not a crash during play: the picture is gone, the session is over, and
-the error arrives roughly thirty seconds later.
-
-What we can say honestly: the launcher **can** restart itself through `powershell.exe` with switches taken
-from its own saved settings, so a restart is one possible source of an error that arrives after the game has
-closed. We cannot confirm that it is the source: the delay in the code is three seconds, not thirty. Treat
-this as a workaround, not as a diagnosis.
-
-**What to do:** if the game lets you save first, save. Then close it with **Alt+F4**, wait until nothing of it
-is left running, and start `PLAY-VK23.bat` by hand rather than letting anything restart it. That is how the
-author runs this release.
-
-**No fix is planned for this.** It costs a restart, not a session, and there are real defects ahead of it in
-the queue.
-
-## If something goes wrong
-
-The log is the only thing that answers questions:
+`switch-opti.bat` at the package root copies one of `bin\mods\opti-presets\xess.ini` /
+`fsr.ini` over `OptiScaler.ini`:
 
 ```
-%LOCALAPPDATA%\victory\logs\
+switch-opti.bat xess     OptiScaler provides XeSS 2.0.2
+switch-opti.bat fsr      OptiScaler passes through to FSR (ffx), i.e. the layer's own path
 ```
 
-The newest `victory-nvidia-play-*.log` is the run. Three lines in it are worth quoting yourself:
+The launcher is the same for both. This is how the indoor dithering is being bisected: same save, same
+spot, one switch, and the `EvaluateInternal` lines are either there or not.
 
-- the `host GPU device removed` / `0x887A…` line, if the card went away;
-- the `# console=` line at the top, which lists every switch the run used;
-- the frame-rate line, which splits the frame:
-  `copies … ms / … MB, textures …, … on the GPU, … copying back`.
+## 7. If something goes wrong
 
-Our own crash reports, with stacks, are appended here:
+| symptom | cause and fix |
+|---|---|
+| `Mod OptiScaler loaded` is missing from the layer's log | `LARP_NO_MODS=1` is in your command line, or `bin\mods\OptiScaler.dll` is not where you think it is |
+| OptiScaler loads, but no `XeSSFeatureDx12` lines ever appear | you never left the menus, or `Dx12Upscaler` is still `auto`/`ffx`; check `OptiScaler.ini` and use `switch-opti.bat xess` |
+| `host view heap: title slots past 606782 read a null slot` | VRAM pressure at 9.9–10.2 GB of 12: lower `LARP_TEXTURE_MAX_DIM` (1024 → 768/512) or the stream budget |
+| `the title found no audio output it could use` | seen once in our run; check the Windows playback device before blaming the port |
+| one 1–1.4 s hitch while driving | streaming: `LARP_PIPELINE_WAIT_MS=8` keeps the frame non-blocking, frame generation doubles the hitch on screen; cap at 30 in the meantime |
+| `0x887A0006` / device removal | none in the measured v2.4 run; capture `logs\play-opti-latest.log` and open an issue with it, DRED data is already on |
 
-```
-%LOCALAPPDATA%\victory\data\7952987A\crashes.log
-```
+Logs worth attaching: `logs\play-opti-latest.log`, `bin\mods\OptiScaler.log`, and one screenshot of the
+place that looks wrong.
 
-**16 GB of RAM?** A long session can reach the commit limit and die with a title crash that looks like a
-graphics fault. A fixed pagefile (System → Advanced → Performance → Advanced → Virtual memory) is the
-usual remedy.
+## 8. Going back
+
+- To the v2.3 Vulkan path: run that release instead; nothing in this folder is used by it.
+- To the plain B580 port without the upscaler proxy: rename `bin\mods` to `bin\mods.off` (or launch with
+  the port's own `launch\run-b580-1080p.bat`, which sets `LARP_NO_MODS=1`).
+- To FSR instead of XeSS, with everything else unchanged: `switch-opti.bat fsr`.

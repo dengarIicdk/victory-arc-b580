@@ -3,10 +3,33 @@
 Every frame here was sent by the player and measured with the same numbers, so they
 can be compared rather than admired:
 
-- **mean** — average brightness out of 255;
-- **clip** — share of pixels blown out to white;
-- **crush** — share of pixels with no detail left in the dark;
-- **spread** — how much of the brightness range the frame actually uses.
+- **mean** — average brightness out of 255 (Rec.709 luma);
+- **clip** — share of pixels blown out to white (luma 250 or more);
+- **crush** — share of pixels with no detail left in the dark (luma 5 or less);
+- **spread** — how much of the brightness range the frame actually uses (0.5th to 99.5th percentile).
+
+## v2.4 — larp + OptiScaler + XeSS 2.0.2 + FSR frame generation 2x, 2026-12-07
+
+One session, 3 min 23 s, closed by hand, no device removal. Arc B580, driver 32.0.101.9175,
+Series S (1920x1080), upscaler 0.5 (960x544 inside), frame generation 2x. The proof that the upscale
+is real is in OptiScaler's own log: **867** `XeSSFeatureDx12::EvaluateInternal Executing!!` lines at
+`Input Resolution: 960x544`, XeSS `v2.0.2`, auto-exposure on.
+
+| file | what it shows | mean | clip | crush | spread | fps on the HUD |
+|---|---|---:|---:|---:|---:|---|
+| `v24-01-shop-indoor.png` | indoors, the gun shop — **the frame with the remaining artifact** | 93.2 | 1.7% | 0.2% | 92.9 | 14 (28) |
+| `v24-02-street-day.png` | day, street with palms and a billboard | 81.9 | 0.0% | 0.9% | 81.7 | 15 (29) |
+| `v24-03-street-settings.png` | the same street with larp's F10 menu open (`Upscaler fsr / 0.5`, `Frame generation 2x`) | 81.1 | 0.0% | 1.0% | 80.8 | 14 (29) |
+| `v24-04-title-settings.png` | the "Untested" page — the title's own renderer settings as it reads them | 81.7 | 0.0% | 1.0% | 81.2 | 15 (30) |
+| `v24-05-parking-leonida.png` | parking lot, daylight — the cleanest frame of the set | 115.5 | 0.0% | 0.2% | 82.8 | 18 (36) |
+| `v24-06-parking-van.png` | parking lot by the restaurant — clean, but the frame with `1% low 4 fps`, longest 1 442 ms | 110.6 | 0.0% | 0.9% | 86.5 | 13 (27) |
+
+What the numbers say: **clip is 0.0% in every outdoor frame** and the range used is 81–87% of it, so
+the black triangular shards and the blown-out sky of v2.3 are gone on this base. What they also say:
+`v24-01` is the exception — `clip 1.7%` is the row of clipped fluorescent ceiling panels, and the
+mosaic dithering on the carpet and the clothes is visible in the file itself. **Indoors is the open
+symptom of v2.4, outdoors is not.** The fps column reads `rendered (presented)`: frame generation 2x
+puts one generated frame between every two the title renders.
 
 ## v2.3 — the D3D12 on Vulkan, 2026-12-01
 
